@@ -3,7 +3,10 @@
 // Como funciona:
 //   1. A pessoa clica em "Assinar" e informa o CPF (ou CNPJ). O documento vai direto pro Asaas, pra criar o
 //      cliente lá. O Lembra Aí NÃO guarda o CPF: guarda só o código do cliente e da assinatura no Asaas.
-//   2. O sistema cria a assinatura e manda a pessoa pra fatura do Asaas, onde ela paga com Pix, boleto ou cartão.
+//   2. O pagamento acontece no próprio Lembra Aí (checkout próprio):
+//      - Pix: a assinatura é criada no Asaas e o QR Code + copia e cola aparecem na tela; ela confere sozinha até cair.
+//      - Cartão: os dados vão direto pro Asaas (nada é gravado aqui), a cobrança é feita na hora e as renovações
+//        caem no mesmo cartão automaticamente.
 //   3. Quando o pagamento entra, o Asaas avisa no webhook (/webhook/asaas) e o Premium liga sozinho até o fim
 //      do período (+3 dias de folga pra renovação). Estorno ou chargeback desliga.
 //   4. Cancelar a assinatura para as próximas cobranças; o Premium vale até o fim do que já foi pago.
@@ -77,7 +80,7 @@ function somarPeriodo(dataISO, periodo) {
 }
 
 // ---------- assinatura ----------
-const COLUNAS = 'id, nome, email, plano, premium_ate, asaas_cliente_id, asaas_assinatura_id, assinatura_periodo, assinatura_status';
+const COLUNAS = 'id, nome, email, plano, premium_ate, telefone_jid, telefone_verificado_em, asaas_cliente_id, asaas_assinatura_id, assinatura_periodo, assinatura_status';
 
 async function lerConta(id) {
   const { data, error } = await supabase.from('contas').select(COLUNAS).eq('id', id).maybeSingle();
@@ -91,7 +94,7 @@ async function faturaAberta(assinaturaId) {
   const j = await chamar('GET', `/subscriptions/${encodeURIComponent(assinaturaId)}/payments?limit=20`);
   const abertas = (j?.data || []).filter((p) => ['PENDING', 'OVERDUE', 'AWAITING_RISK_ANALYSIS'].includes(p.status) && !p.deleted);
   abertas.sort((x, y) => String(x.dueDate).localeCompare(String(y.dueDate)));
-  return abertas[0] ? { url: abertas[0].invoiceUrl, vencimento: abertas[0].dueDate, valor: abertas[0].value } : null;
+  return abertas[0] ? { id: abertas[0].id, url: abertas[0].invoiceUrl, vencimento: abertas[0].dueDate, valor: abertas[0].value, forma: abertas[0].billingType } : null;
 }
 
 // Situação pro painel
@@ -126,50 +129,189 @@ export async function situacaoAssinatura(contaId) {
   return { ...base, ativa: true, status: c.assinatura_status, periodo: c.assinatura_periodo, fatura };
 }
 
-export async function assinar(contaId, { periodo, documento }) {
-  if (!asaasLigado) throw Object.assign(new Error('O pagamento online ainda não está ligado.'), { status: 503 });
-  periodo = periodo === 'mensal' ? 'mensal' : 'anual';
-  const c = await lerConta(contaId);
-  if (!c) throw Object.assign(new Error('Conta não encontrada'), { status: 404 });
+// ---------- checkout próprio (Pix e cartão sem sair do Lembra Aí) ----------
+const PAGOS = ['CONFIRMED', 'RECEIVED', 'RECEIVED_IN_CASH'];
+const ABERTOS = ['PENDING', 'OVERDUE', 'AWAITING_RISK_ANALYSIS'];
+const erro = (msg, status = 400, extra = {}) => Object.assign(new Error(msg), { status, ...extra });
+const so = (v) => String(v ?? '').replace(/\D/g, '');
 
-  // Já tem assinatura? Devolve a fatura em aberto em vez de criar outra (evita cobrança dobrada)
-  if (c.asaas_assinatura_id && ['ativa', 'aguardando'].includes(c.assinatura_status)) {
-    const fatura = await faturaAberta(c.asaas_assinatura_id).catch((e) => { console.error('Asaas: fatura em aberto:', e.message); return null; });
-    if (fatura?.url) return { url: fatura.url, existente: true };
-    if (c.assinatura_status === 'ativa') {
-      throw Object.assign(new Error('Você já tem uma assinatura ativa. Pra trocar de plano, cancele a atual primeiro.'), { status: 409 });
-    }
+async function pagamentosDa(assinaturaId) {
+  const j = await chamar('GET', `/subscriptions/${encodeURIComponent(assinaturaId)}/payments?limit=20`);
+  return (j?.data || []).filter((p) => !p.deleted);
+}
+async function primeiroAberto(assinaturaId) {
+  const abertos = (await pagamentosDa(assinaturaId)).filter((p) => ABERTOS.includes(p.status));
+  abertos.sort((x, y) => String(x.dueDate).localeCompare(String(y.dueDate)));
+  return abertos[0] || null;
+}
+
+async function qrPix(pagamento) {
+  const q = await chamar('GET', `/payments/${encodeURIComponent(pagamento.id)}/pixQrCode`);
+  if (!q?.payload) throw erro('O Asaas não devolveu o QR Code do Pix. Tente de novo em instantes.', 502);
+  return { pagamento: pagamento.id, imagem: q.encodedImage, codigo: q.payload, expira: q.expirationDate || null, valor: pagamento.value };
+}
+
+function luhn(n) {
+  let soma = 0;
+  for (let i = 0; i < n.length; i++) {
+    let d = Number(n[n.length - 1 - i]);
+    if (i % 2) { d *= 2; if (d > 9) d -= 9; }
+    soma += d;
   }
+  return soma % 10 === 0;
+}
+function telefoneDaConta(c) {
+  if (!c?.telefone_verificado_em || !c.telefone_jid) return '';
+  return so(String(c.telefone_jid).split('@')[0]).replace(/^55(?=\d{10,11}$)/, '');
+}
+// Confere os dados do cartão antes de mandar pro Asaas. Nada disso é gravado nem vai pro log.
+function lerCartao(cartao = {}, titular = {}, c, ip) {
+  const numero = so(cartao.numero);
+  if (numero.length < 13 || numero.length > 19 || !luhn(numero)) throw erro('Número do cartão inválido. Confira os dígitos.', 400, { campo: 'numero' });
+  const nome = String(cartao.nome || '').trim().replace(/\s+/g, ' ').slice(0, 80);
+  if (nome.length < 3) throw erro('Digite o nome como está impresso no cartão.', 400, { campo: 'nome' });
+  const [mm, aa] = String(cartao.validade || '').split('/').map(so);
+  const mes = Number(mm), ano = aa?.length === 2 ? 2000 + Number(aa) : Number(aa);
+  if (!(mes >= 1 && mes <= 12) || !(ano >= 2000)) throw erro('Validade inválida. Use mês/ano, tipo 08/29.', 400, { campo: 'validade' });
+  if (new Date(Date.UTC(ano, mes, 1)) <= new Date()) throw erro('Esse cartão está vencido.', 400, { campo: 'validade' });
+  const cvv = so(cartao.cvv);
+  if (!/^\d{3,4}$/.test(cvv)) throw erro('CVV inválido: são os 3 ou 4 números atrás do cartão.', 400, { campo: 'cvv' });
+  const doc = documentoValido(titular.documento);
+  if (!doc) throw erro('CPF ou CNPJ do titular inválido.', 400, { campo: 'documento' });
+  const cep = so(titular.cep);
+  if (cep.length !== 8) throw erro('CEP inválido.', 400, { campo: 'cep' });
+  const numeroCasa = String(titular.numero || '').trim().slice(0, 10);
+  if (!numeroCasa) throw erro('Digite o número do endereço (ou "S/N").', 400, { campo: 'numeroCasa' });
+  const fone = so(titular.telefone).replace(/^55(?=\d{10,11}$)/, '') || telefoneDaConta(c);
+  if (fone.length < 10 || fone.length > 11) throw erro('Digite um celular com DDD.', 400, { campo: 'telefone', pedirTelefone: true });
+  return {
+    documento: doc,
+    creditCard: { holderName: nome, number: numero, expiryMonth: String(mes).padStart(2, '0'), expiryYear: String(ano), ccv: cvv },
+    creditCardHolderInfo: { name: nome, email: c.email, cpfCnpj: doc, postalCode: cep, addressNumber: numeroCasa, phone: fone, mobilePhone: fone },
+    remoteIp: ip, // IP de quem está pagando (o Asaas usa na análise antifraude)
+  };
+}
 
-  // Cliente no Asaas (o documento só é pedido na primeira vez)
-  let cliente = c.asaas_cliente_id;
-  if (!cliente) {
-    const doc = documentoValido(documento);
-    if (!doc) throw Object.assign(new Error('CPF ou CNPJ inválido. Confira os números.'), { status: 400, pedirDocumento: true });
-    const novo = await chamar('POST', '/customers', {
-      name: c.nome, email: c.email, cpfCnpj: doc, externalReference: c.id, notificationDisabled: false,
-    });
-    cliente = novo.id;
-    await supabase.from('contas').update({ asaas_cliente_id: cliente }).eq('id', c.id);
-  }
+// Freio contra teste de cartão roubado: no máximo 5 tentativas por hora por conta
+const tentativasCartao = new Map();
+function frearCartao(contaId) {
+  const agora = Date.now();
+  const lista = (tentativasCartao.get(contaId) || []).filter((t) => t > agora - 3600_000);
+  if (lista.length >= 5) throw erro('Muitas tentativas com cartão. Espere um pouco ou pague com Pix.', 429);
+  lista.push(agora); tentativasCartao.set(contaId, lista);
+}
 
-  const assinatura = await chamar('POST', '/subscriptions', {
-    customer: cliente,
-    billingType: 'UNDEFINED', // a pessoa escolhe Pix, boleto ou cartão na fatura
-    value: PRECOS[periodo],
-    nextDueDate: hojeBR(),
-    cycle: CICLO[periodo],
-    description: `Lembra Aí Premium (${periodo})`,
-    externalReference: c.id,
-  });
+async function garantirCliente(c, documento) {
+  if (c.asaas_cliente_id) return c.asaas_cliente_id;
+  const doc = documentoValido(documento);
+  if (!doc) throw erro('CPF ou CNPJ inválido. Confira os números.', 400, { pedirDocumento: true });
+  const novo = await chamar('POST', '/customers', { name: c.nome, email: c.email, cpfCnpj: doc, externalReference: c.id, notificationDisabled: false });
+  await supabase.from('contas').update({ asaas_cliente_id: novo.id }).eq('id', c.id);
+  return novo.id;
+}
+
+const dadosAssinatura = (cliente, periodo, c) => ({
+  customer: cliente, value: PRECOS[periodo], nextDueDate: hojeBR(), cycle: CICLO[periodo],
+  description: `Lembra Aí Premium (${periodo})`, externalReference: c.id,
+});
+
+async function guardarAssinatura(c, assinaturaId, periodo) {
   const { error } = await supabase.from('contas').update({
-    asaas_assinatura_id: assinatura.id, assinatura_periodo: periodo, assinatura_status: 'aguardando',
+    asaas_assinatura_id: assinaturaId, assinatura_periodo: periodo, assinatura_status: 'aguardando',
   }).eq('id', c.id);
   if (error) throw error;
+}
 
-  const fatura = await faturaAberta(assinatura.id);
-  if (!fatura?.url) throw Object.assign(new Error('O Asaas não devolveu a fatura. Tente de novo em instantes.'), { status: 502 });
-  return { url: fatura.url };
+// Depois do cartão: a cobrança costuma voltar aprovada na hora. Libera já, sem esperar o webhook.
+async function resultadoCartao(contaId) {
+  const c = await lerConta(contaId);
+  const pagos = await conferirPagamentos(c).catch((e) => { console.error('Asaas: conferência pós-cartão:', e.message); return false; });
+  if (pagos) return { pago: true };
+  const aberto = await primeiroAberto(c.asaas_assinatura_id).catch(() => null);
+  return { processando: true, pagamento: aberto?.id || null }; // análise antifraude: o webhook ou a conferência liberam depois
+}
+
+// Assinar ou pagar a fatura em aberto, com Pix (devolve o QR) ou cartão (cobra na hora).
+export async function assinar(contaId, { periodo, forma, documento, cartao, titular, ip } = {}) {
+  if (!asaasLigado) throw erro('O pagamento online ainda não está ligado.', 503);
+  periodo = periodo === 'mensal' ? 'mensal' : 'anual';
+  forma = forma === 'cartao' ? 'cartao' : 'pix';
+  let c = await lerConta(contaId);
+  if (!c) throw erro('Conta não encontrada', 404);
+  const dados = forma === 'cartao' ? lerCartao(cartao, titular, c, ip) : null;
+  if (dados) frearCartao(c.id);
+
+  // ----- já existe assinatura -----
+  if (c.asaas_assinatura_id && ['ativa', 'aguardando'].includes(c.assinatura_status)) {
+    const estavaAguardando = c.assinatura_status === 'aguardando';
+    if (await conferirPagamentos(c).catch(() => false)) c = await lerConta(contaId); // pagou agorinha?
+    const aberto = await primeiroAberto(c.asaas_assinatura_id);
+    if (!aberto) {
+      if (estavaAguardando && c.assinatura_status === 'ativa') return { pago: true };
+      throw erro('Você já tem uma assinatura ativa e sem nada pra pagar. Pra trocar de plano, cancele a atual primeiro.', 409);
+    }
+
+    if (c.assinatura_status === 'aguardando') {
+      // Nada pago ainda: dá pra trocar o período e a forma à vontade
+      if (forma === 'pix') {
+        if (periodo !== c.assinatura_periodo || aberto.billingType === 'CREDIT_CARD') {
+          await chamar('POST', `/subscriptions/${encodeURIComponent(c.asaas_assinatura_id)}`, {
+            billingType: 'PIX', value: PRECOS[periodo], cycle: CICLO[periodo], description: `Lembra Aí Premium (${periodo})`, updatePendingPayments: true,
+          });
+          await supabase.from('contas').update({ assinatura_periodo: periodo }).eq('id', c.id);
+        }
+        const atual = (await primeiroAberto(c.asaas_assinatura_id)) || aberto;
+        return { pix: await qrPix(atual) };
+      }
+      // Cartão: cria a assinatura nova primeiro; só apaga a antiga se o cartão passar
+      const nova = await chamar('POST', '/subscriptions', { ...dadosAssinatura(c.asaas_cliente_id, periodo, c), billingType: 'CREDIT_CARD',
+        creditCard: dados.creditCard, creditCardHolderInfo: dados.creditCardHolderInfo, remoteIp: dados.remoteIp });
+      const antiga = c.asaas_assinatura_id;
+      await guardarAssinatura(c, nova.id, periodo);
+      await chamar('DELETE', `/subscriptions/${encodeURIComponent(antiga)}`).catch((e) => console.error('Asaas: apagar assinatura antiga:', e.message));
+      return resultadoCartao(c.id);
+    }
+
+    // Assinatura ativa com renovação em aberto
+    if (forma === 'pix') {
+      if (aberto.billingType === 'CREDIT_CARD') await chamar('POST', `/payments/${encodeURIComponent(aberto.id)}`, { billingType: 'PIX' });
+      return { pix: await qrPix(aberto) };
+    }
+    await chamar('POST', `/payments/${encodeURIComponent(aberto.id)}/payWithCreditCard`, { creditCard: dados.creditCard, creditCardHolderInfo: dados.creditCardHolderInfo });
+    // as próximas renovações passam a cair nesse cartão
+    await chamar('PUT', `/subscriptions/${encodeURIComponent(c.asaas_assinatura_id)}/creditCard`, {
+      creditCard: dados.creditCard, creditCardHolderInfo: dados.creditCardHolderInfo, remoteIp: dados.remoteIp,
+    }).catch((e) => console.error('Asaas: trocar cartão da assinatura:', e.message));
+    return resultadoCartao(c.id);
+  }
+
+  // ----- assinatura nova -----
+  const cliente = await garantirCliente(c, dados?.documento || documento);
+  if (forma === 'pix') {
+    const nova = await chamar('POST', '/subscriptions', { ...dadosAssinatura(cliente, periodo, c), billingType: 'PIX' });
+    await guardarAssinatura(c, nova.id, periodo);
+    const aberto = await primeiroAberto(nova.id);
+    if (!aberto) throw erro('O Asaas não gerou a cobrança. Tente de novo em instantes.', 502);
+    return { pix: await qrPix(aberto) };
+  }
+  const nova = await chamar('POST', '/subscriptions', { ...dadosAssinatura(cliente, periodo, c), billingType: 'CREDIT_CARD',
+    creditCard: dados.creditCard, creditCardHolderInfo: dados.creditCardHolderInfo, remoteIp: dados.remoteIp });
+  await guardarAssinatura(c, nova.id, periodo);
+  return resultadoCartao(c.id);
+}
+
+// O checkout pergunta de tempos em tempos se o Pix já caiu
+export async function conferirPagamento(contaId, pagamentoId) {
+  if (!asaasLigado) return { pago: false };
+  const c = await lerConta(contaId);
+  if (!c?.asaas_assinatura_id || !/^[\w-]{3,60}$/.test(String(pagamentoId || ''))) throw erro('Pagamento não encontrado', 404);
+  const p = await chamar('GET', `/payments/${encodeURIComponent(pagamentoId)}`);
+  const daConta = (p?.subscription && p.subscription === c.asaas_assinatura_id) || (p?.customer && p.customer === c.asaas_cliente_id);
+  if (!daConta) throw erro('Pagamento não encontrado', 404);
+  if (!PAGOS.includes(p.status)) return { pago: false, status: p.status };
+  const { data: ja } = await supabase.from('asaas_pagamentos').select('id').eq('id', p.id).maybeSingle();
+  if (!ja) await tratarEvento({ event: 'PAYMENT_RECEIVED', payment: { ...p, subscription: p.subscription || c.asaas_assinatura_id } }, aposMudanca);
+  return { pago: true };
 }
 
 // Cancela as próximas cobranças. O Premium já pago continua valendo até premium_ate.
