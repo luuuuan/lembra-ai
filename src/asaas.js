@@ -85,14 +85,11 @@ async function lerConta(id) {
   return abrirConta(data);
 }
 
-// Fatura em aberto da assinatura (pra quem fechou a aba sem pagar)
+// Fatura em aberto da assinatura (pra quem fechou a aba sem pagar).
+// Usa a lista de cobranças da própria assinatura e filtra aqui: funciona igual no sandbox e na produção.
 async function faturaAberta(assinaturaId) {
-  const j = await chamar('GET', `/payments?subscription=${encodeURIComponent(assinaturaId)}&status=PENDING&limit=5`);
-  const abertas = (j?.data || []).concat();
-  if (!abertas.length) {
-    const vencidas = await chamar('GET', `/payments?subscription=${encodeURIComponent(assinaturaId)}&status=OVERDUE&limit=5`);
-    abertas.push(...(vencidas?.data || []));
-  }
+  const j = await chamar('GET', `/subscriptions/${encodeURIComponent(assinaturaId)}/payments?limit=20`);
+  const abertas = (j?.data || []).filter((p) => ['PENDING', 'OVERDUE', 'AWAITING_RISK_ANALYSIS'].includes(p.status) && !p.deleted);
   abertas.sort((x, y) => String(x.dueDate).localeCompare(String(y.dueDate)));
   return abertas[0] ? { url: abertas[0].invoiceUrl, vencimento: abertas[0].dueDate, valor: abertas[0].value } : null;
 }
@@ -103,7 +100,7 @@ export async function situacaoAssinatura(contaId) {
   const base = { pagamento_online: asaasLigado, ativa: false };
   if (!c?.asaas_assinatura_id || !['ativa', 'aguardando'].includes(c.assinatura_status)) return base;
   let fatura = null;
-  if (asaasLigado) fatura = await faturaAberta(c.asaas_assinatura_id).catch(() => null);
+  if (asaasLigado) fatura = await faturaAberta(c.asaas_assinatura_id).catch((e) => { console.error('Asaas: não deu pra buscar a fatura em aberto:', e.message); return null; });
   return { ...base, ativa: true, status: c.assinatura_status, periodo: c.assinatura_periodo, fatura };
 }
 
@@ -115,7 +112,7 @@ export async function assinar(contaId, { periodo, documento }) {
 
   // Já tem assinatura? Devolve a fatura em aberto em vez de criar outra (evita cobrança dobrada)
   if (c.asaas_assinatura_id && ['ativa', 'aguardando'].includes(c.assinatura_status)) {
-    const fatura = await faturaAberta(c.asaas_assinatura_id).catch(() => null);
+    const fatura = await faturaAberta(c.asaas_assinatura_id).catch((e) => { console.error('Asaas: fatura em aberto:', e.message); return null; });
     if (fatura?.url) return { url: fatura.url, existente: true };
     if (c.assinatura_status === 'ativa') {
       throw Object.assign(new Error('Você já tem uma assinatura ativa. Pra trocar de plano, cancele a atual primeiro.'), { status: 409 });
