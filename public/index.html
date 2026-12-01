@@ -911,6 +911,10 @@ let assinatura = null;
 async function carregarAssinatura() {
   if (!planos?.pagamento_online) { assinatura = null; return; }
   try { assinatura = await api('/api/assinatura'); } catch { assinatura = null; }
+  // a conferência no Asaas pode ter liberado o Premium agora: recarrega o usuário
+  if (assinatura?.status === 'ativa' && usuario && !usuario.premium) {
+    try { usuario = await api('/api/me'); } catch {}
+  }
 }
 function htmlAssinatura() {
   if (!assinatura?.ativa) return '';

@@ -95,8 +95,30 @@ async function faturaAberta(assinaturaId) {
 }
 
 // Situação pro painel
+// Conferência direta no Asaas: se algum pagamento da assinatura já foi pago e o webhook não chegou
+// (webhook desligado, token errado, fila pausada), libera do mesmo jeito. Roda quando a pessoa abre o painel.
+async function conferirPagamentos(c) {
+  const j = await chamar('GET', `/subscriptions/${encodeURIComponent(c.asaas_assinatura_id)}/payments?limit=20`);
+  const pagos = (j?.data || []).filter((p) => ['CONFIRMED', 'RECEIVED', 'RECEIVED_IN_CASH'].includes(p.status) && !p.deleted);
+  if (!pagos.length) return false;
+  const { data: ja } = await supabase.from('asaas_pagamentos').select('id').in('id', pagos.map((p) => p.id));
+  const conhecidos = new Set((ja || []).map((x) => x.id));
+  let mudou = false;
+  for (const p of pagos) {
+    if (conhecidos.has(p.id)) continue;
+    console.log(`Asaas: pagamento ${p.id} pago sem webhook; liberando pela conferência`);
+    await tratarEvento({ event: 'PAYMENT_RECEIVED', payment: { ...p, subscription: p.subscription || c.asaas_assinatura_id } }, aposMudanca);
+    mudou = true;
+  }
+  return mudou;
+}
+
 export async function situacaoAssinatura(contaId) {
-  const c = await lerConta(contaId);
+  let c = await lerConta(contaId);
+  if (asaasLigado && c?.asaas_assinatura_id && c.assinatura_status === 'aguardando') {
+    const mudou = await conferirPagamentos(c).catch((e) => { console.error('Asaas: conferência de pagamentos:', e.message); return false; });
+    if (mudou) c = await lerConta(contaId);
+  }
   const base = { pagamento_online: asaasLigado, ativa: false };
   if (!c?.asaas_assinatura_id || !['ativa', 'aguardando'].includes(c.assinatura_status)) return base;
   let fatura = null;
@@ -183,12 +205,14 @@ async function contaDoPagamento(p) {
     || (/^[0-9a-f-]{36}$/i.test(p.externalReference || '') ? await tentar('id', p.externalReference) : null);
 }
 
-const PAGO = new Set(['PAYMENT_CONFIRMED', 'PAYMENT_RECEIVED']);
+const PAGO = new Set(['PAYMENT_CONFIRMED', 'PAYMENT_RECEIVED', 'PAYMENT_RECEIVED_IN_CASH']); // IN_CASH = confirmado à mão no painel do Asaas
 const DESFEITO = new Set(['PAYMENT_REFUNDED', 'PAYMENT_PARTIALLY_REFUNDED', 'PAYMENT_CHARGEBACK_REQUESTED', 'PAYMENT_CHARGEBACK_DISPUTE', 'PAYMENT_DELETED']);
 const FIM_ASSINATURA = new Set(['SUBSCRIPTION_DELETED', 'SUBSCRIPTION_INACTIVATED']);
 
 // depois: (contaId, { tipo: 'liberado' | 'desfeito', premium_ate, jid }) — o index.js limpa cache, refaz avisos e avisa no WhatsApp
+let aposMudanca = async () => {}; // guardado pra conferência no painel usar o mesmo pós-pagamento do webhook
 export function rotasWebhookAsaas(app, depois = async () => {}) {
+  aposMudanca = depois;
   app.post('/webhook/asaas', async (req, res) => {
     if (!tokenConfere(req.get('asaas-access-token'))) return res.status(401).json({ erro: 'token inválido' });
     const ev = req.body || {};
