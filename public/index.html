@@ -183,6 +183,39 @@
   .faixa-fatura a { margin-left:auto; color:#fff; background:#d97706; padding:6px 12px; border-radius:999px; font-weight:600; text-decoration:none; }
   html[data-tema="escuro"] .faixa-fatura { background:#3a2a0c; color:#fde68a; }
 
+  /* checkout próprio */
+  #dlgCheckout { width:min(440px, 95vw); }
+  .ck-topo { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:14px; }
+  .ck-topo h2 { margin:0; }
+  .ck-resumo { text-align:right; font-size:12px; color:var(--cinza); line-height:1.3; }
+  .ck-resumo b { display:block; font-size:18px; color:var(--texto); }
+  .ck-abas { display:grid; grid-template-columns:1fr 1fr; gap:6px; background:var(--fundo); padding:4px; border-radius:12px; }
+  .ck-abas button { background:none; border:0; border-radius:9px; padding:9px; font-weight:600; font-size:14px; color:var(--cinza); box-shadow:none; justify-content:center; display:flex; align-items:center; gap:6px; }
+  .ck-abas button.on { background:var(--card); color:var(--texto); box-shadow:0 1px 4px rgba(0,0,0,.12); }
+  .ck-abas .ic { width:16px; height:16px; }
+  .ck-painel { margin-top:6px; }
+  .ck-painel input { width:100%; }
+  .ck-linha { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .ck-nota { font-size:13px; color:var(--cinza); line-height:1.5; margin:14px 0 0; }
+  .ck-qr { display:flex; flex-direction:column; align-items:center; text-align:center; margin-top:14px; }
+  .ck-qr img { width:210px; height:210px; border-radius:12px; border:1px solid var(--borda); background:#fff; padding:8px; image-rendering:pixelated; }
+  .ck-copia { display:flex; gap:6px; width:100%; margin-top:6px; }
+  .ck-copia input { flex:1; min-width:0; font-family:ui-monospace, monospace; font-size:12px; }
+  .ck-copia button { white-space:nowrap; }
+  .ck-esperando { display:flex; align-items:center; gap:8px; justify-content:center; font-size:13px; color:#b45309; margin-top:12px; font-weight:600; }
+  .ck-spin { width:14px; height:14px; border-radius:50%; border:2px solid currentColor; border-right-color:transparent; animation:ckgira .8s linear infinite; }
+  @keyframes ckgira { to { transform:rotate(360deg); } }
+  .ck-expira { font-size:12px; color:var(--cinza); margin-top:4px; }
+  .ck-seguro { display:flex; gap:6px; align-items:flex-start; font-size:12px; color:var(--cinza); margin-top:12px; line-height:1.45; }
+  .ck-seguro .ic { width:14px; height:14px; flex:none; margin-top:1px; }
+  .ck-sucesso { text-align:center; padding:10px 0 4px; }
+  .ck-sucesso .selo { width:64px; height:64px; border-radius:50%; background:var(--verde); color:#fff; display:grid; place-items:center; margin:0 auto 12px; animation:modal .4s cubic-bezier(.34,1.6,.64,1); }
+  .ck-sucesso .selo .ic { width:32px; height:32px; }
+  .ck-sucesso p { color:var(--cinza); font-size:14px; margin:6px 0 0; }
+  .ck-bandeira { position:relative; }
+  .ck-bandeira span { position:absolute; right:10px; top:50%; transform:translateY(-50%); font-size:11px; font-weight:700; color:var(--cinza); letter-spacing:.04em; pointer-events:none; }
+  .faixa-fatura button { margin-left:auto; color:#fff; background:#d97706; padding:6px 12px; border-radius:999px; font-weight:600; border:0; font-size:13px; }
+
   .admin-planos { margin-top:18px; border-top:1px solid var(--borda); padding-top:14px; text-align:left; }
   .admin-planos h3 { font-size:14px; margin:0 0 8px; }
   .admin-planos .resultado { font-size:13px; margin-top:10px; background:var(--fundo); border-radius:10px; padding:10px; }
@@ -412,6 +445,7 @@
   <symbol id="i-agua" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.7 6.3 9.2a7.5 7.5 0 1 0 11.4 0z"/></symbol>
   <symbol id="i-internet" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9a15 15 0 0 1 20 0"/><path d="M5 12.5a10 10 0 0 1 14 0"/><path d="M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r="1" fill="currentColor"/></symbol>
   <symbol id="i-aluguel" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/></symbol>
+  <symbol id="i-pix" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2.8 4 4-4 4-4-4z"/><path d="m12 13.2 4 4-4 4-4-4z"/><path d="m6.8 8 4 4-4 4-4-4z"/><path d="m17.2 8 4 4-4 4-4-4z"/></symbol>
   <symbol id="i-cartao" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/><path d="M6 15h4"/></symbol>
   <symbol id="i-boleto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 2h14v20l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/></symbol>
   <symbol id="i-outro" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></symbol>
@@ -715,16 +749,76 @@
       <button type="button" class="preco" data-periodo="mensal"><span>Mensal</span><b id="precoMensal">R$ 9,90</b><span>por mês</span></button>
       <button type="button" class="preco on" data-periodo="anual"><span class="eco" id="economia">2 meses grátis</span><span>Anual</span><b id="precoAnual">R$ 79,90</b><span id="precoAnualMes">R$ 6,66 por mês</span></button>
     </div>
-    <div class="passo-doc" id="passoDoc" hidden>
-      <label class="campo" for="docAssinar">CPF ou CNPJ de quem vai pagar</label>
-      <input id="docAssinar" inputmode="numeric" autocomplete="off" placeholder="000.000.000-00" maxlength="18">
-      <small>O Asaas, que processa o pagamento, pede esse número pra emitir a cobrança. Ele vai direto pra lá: o Lembra Aí não guarda.</small>
-    </div>
     <div class="msg" id="msgAssinar"></div>
     <button type="button" class="btn-premium assinar" id="btnAssinar"><svg class="ic"><use href="#i-coroa"/></svg> Assinar o Premium</button>
-    <div class="formas-pag" id="formasPag" hidden>Pix, boleto ou cartão · Cancele quando quiser</div>
+    <div class="formas-pag" id="formasPag" hidden>Pix ou cartão, aqui mesmo · Cancele quando quiser</div>
     <div class="sem-link" id="semLink" hidden>O pagamento online chega em breve. Por enquanto, chame no WhatsApp do Lembra Aí que a gente libera pra você.</div>
     <div class="acoes-modal" style="margin-top:10px"><button class="secundario">Agora não</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlgCheckout">
+  <form method="dialog" id="formCheckout" novalidate>
+    <div class="ck-topo">
+      <h2>Pagamento</h2>
+      <div class="ck-resumo"><span id="ckPlano">Premium anual</span><b id="ckValor">R$ 79,90</b></div>
+    </div>
+    <div id="ckConteudo">
+      <div class="ck-abas" id="ckAbas">
+        <button type="button" data-forma="pix" class="on"><svg class="ic"><use href="#i-pix"/></svg> Pix</button>
+        <button type="button" data-forma="cartao"><svg class="ic"><use href="#i-cartao"/></svg> Cartão de crédito</button>
+      </div>
+
+      <div class="ck-painel" id="ckPix">
+        <div id="ckPixInicio">
+          <div id="ckDocPixBox" hidden>
+            <label class="campo" for="ckDocPix">CPF ou CNPJ de quem vai pagar</label>
+            <input id="ckDocPix" inputmode="numeric" autocomplete="off" placeholder="000.000.000-00" maxlength="18">
+          </div>
+          <p class="ck-nota">O QR Code aparece aqui mesmo. Pagou no app do banco, o Premium liga na hora, sem precisar avisar ninguém.</p>
+          <button type="button" class="btn-premium assinar" id="ckGerarPix">Gerar Pix</button>
+        </div>
+        <div class="ck-qr" id="ckPixQr" hidden>
+          <img id="ckQrImg" alt="QR Code do Pix">
+          <label class="campo" for="ckCodigo" style="align-self:flex-start">Pix copia e cola</label>
+          <div class="ck-copia"><input id="ckCodigo" readonly><button type="button" id="ckCopiar">Copiar</button></div>
+          <div class="ck-esperando"><span class="ck-spin"></span> Aguardando o pagamento...</div>
+          <div class="ck-expira" id="ckExpira"></div>
+        </div>
+      </div>
+
+      <div class="ck-painel" id="ckCartao" hidden>
+        <label class="campo" for="ckNumero">Número do cartão</label>
+        <div class="ck-bandeira"><input id="ckNumero" inputmode="numeric" autocomplete="cc-number" placeholder="0000 0000 0000 0000" maxlength="23"><span id="ckBandeira"></span></div>
+        <label class="campo" for="ckNome">Nome impresso no cartão</label>
+        <input id="ckNome" autocomplete="cc-name" placeholder="Como está no cartão" maxlength="80">
+        <div class="ck-linha">
+          <div><label class="campo" for="ckValidade">Validade</label><input id="ckValidade" inputmode="numeric" autocomplete="cc-exp" placeholder="MM/AA" maxlength="5"></div>
+          <div><label class="campo" for="ckCvv">CVV</label><input id="ckCvv" inputmode="numeric" autocomplete="cc-csc" placeholder="123" maxlength="4"></div>
+        </div>
+        <label class="campo" for="ckDoc">CPF ou CNPJ do titular</label>
+        <input id="ckDoc" inputmode="numeric" autocomplete="off" placeholder="000.000.000-00" maxlength="18">
+        <div class="ck-linha">
+          <div><label class="campo" for="ckCep">CEP</label><input id="ckCep" inputmode="numeric" autocomplete="postal-code" placeholder="00000-000" maxlength="9"></div>
+          <div><label class="campo" for="ckNumCasa">Número</label><input id="ckNumCasa" autocomplete="off" placeholder="123" maxlength="10"></div>
+        </div>
+        <div id="ckFoneBox" hidden>
+          <label class="campo" for="ckFone">Celular com DDD</label>
+          <input id="ckFone" inputmode="tel" autocomplete="tel-national" placeholder="(00) 00000-0000" maxlength="15">
+        </div>
+        <button type="submit" class="btn-premium assinar" id="ckPagarCartao">Pagar</button>
+      </div>
+
+      <div class="msg" id="msgCheckout"></div>
+      <div class="ck-seguro"><svg class="ic"><use href="#i-cadeado"/></svg><span>Pagamento processado com segurança pelo Asaas. O Lembra Aí não guarda os dados do seu cartão. Cancele quando quiser.</span></div>
+    </div>
+
+    <div class="ck-sucesso" id="ckSucesso" hidden>
+      <div class="selo"><svg class="ic"><use href="#i-check"/></svg></div>
+      <h2>Premium liberado!</h2>
+      <p id="ckSucessoTexto">Pagamento confirmado. Aproveite os lembretes ilimitados.</p>
+    </div>
+    <div class="acoes-modal"><button class="secundario" id="ckFechar">Fechar</button></div>
   </form>
 </dialog>
 
@@ -830,8 +924,8 @@ function abrirPremium(motivo = '') {
   $('semLink').hidden = online || Boolean(planos?.link_pagamento);
   $('btnAssinar').hidden = !online && !planos?.link_pagamento;
   $('formasPag').hidden = !online;
-  $('passoDoc').hidden = true; msg('msgAssinar', '', '');
-  if (assinatura?.ativa && assinatura.fatura?.url) {
+  msg('msgAssinar', '', '');
+  if (assinatura?.ativa && assinatura.fatura) {
     $('btnAssinar').innerHTML = `${icone('coroa')} Pagar a fatura em aberto`;
   } else {
     $('btnAssinar').innerHTML = `${icone('coroa')} Assinar o Premium`;
@@ -844,8 +938,6 @@ function mascaraDoc(d) {
   if (d.length <= 11) return d.replace(/^(\d{3})(\d)/, '$1.$2').replace(/^(\d{3})\.(\d{3})(\d)/, '$1.$2.$3').replace(/\.(\d{3})(\d{1,2})$/, '.$1-$2');
   return d.replace(/^(\d{2})(\d)/, '$1.$2').replace(/^(\d{2})\.(\d{3})(\d)/, '$1.$2.$3').replace(/\.(\d{3})(\d)/, '.$1/$2').replace(/(\d{4})(\d{1,2})$/, '$1-$2');
 }
-$('docAssinar').addEventListener('input', (e) => { e.target.value = mascaraDoc(e.target.value.replace(/\D/g, '')); });
-$('docAssinar').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('btnAssinar').click(); } });
 $('precos').onclick = (e) => {
   const b = e.target.closest('[data-periodo]'); if (!b) return;
   periodo = b.dataset.periodo;
@@ -858,31 +950,175 @@ $('btnAssinar').onclick = async () => {
   url.searchParams.set('periodo', periodo);
   window.open(url.toString(), '_blank', 'noopener');
 };
-async function assinarOnline() {
-  if (assinatura?.ativa && assinatura.fatura?.url) { guardarEspera(); location.href = assinatura.fatura.url; return; }
-  const b = $('btnAssinar'), doc = $('docAssinar').value.replace(/\D/g, '');
-  if (!$('passoDoc').hidden && doc.length !== 11 && doc.length !== 14) { msg('msgAssinar', 'Digite o CPF (11 números) ou o CNPJ (14).'); return $('docAssinar').focus(); }
-  b.disabled = true; const antes = b.innerHTML; b.textContent = 'Gerando sua fatura...'; msg('msgAssinar', '', '');
-  try {
-    const r = await fetch('/api/assinatura', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ periodo, documento: doc || undefined }) });
-    const j = await r.json().catch(() => ({}));
-    if (!r.ok) {
-      b.disabled = false; b.innerHTML = antes;
-      if (j.pedirDocumento) {
-        const primeira = $('passoDoc').hidden;
-        $('passoDoc').hidden = false; setTimeout(() => $('docAssinar').focus(), 50);
-        if (!primeira) msg('msgAssinar', j.erro);
-      } else msg('msgAssinar', j.erro || 'Não deu pra gerar a fatura. Tente de novo.');
-      return;
-    }
-    guardarEspera();
-    b.textContent = 'Indo pro pagamento...';
-    location.href = j.url;
-    setTimeout(() => { b.disabled = false; b.innerHTML = antes; }, 4000); // se o navegador não sair da página
-    return;
-  } catch { msg('msgAssinar', 'Sem conexão. Tente de novo.'); }
-  b.disabled = false; b.innerHTML = antes;
+function assinarOnline() {
+  $('premium').close();
+  abrirCheckout(assinatura?.ativa && assinatura.fatura ? (assinatura.periodo || periodo) : periodo);
 }
+
+// ================= CHECKOUT (Pix e cartão aqui mesmo) =================
+const so = (v) => String(v || '').replace(/\D/g, '');
+let ck = { periodo: 'anual', forma: 'pix', pagamento: null, timer: null, ocupado: false };
+function abrirCheckout(per) {
+  ck = { ...ck, periodo: per === 'mensal' ? 'mensal' : 'anual', pagamento: null };
+  pararConferencia();
+  const renovacao = assinatura?.status === 'ativa' && assinatura.fatura;
+  const valor = renovacao && assinatura.fatura.valor ? assinatura.fatura.valor : planos?.precos?.[ck.periodo];
+  $('ckPlano').textContent = `${renovacao ? 'Renovação' : 'Premium'} ${ck.periodo}`;
+  $('ckValor').textContent = fmtValor(valor);
+  $('ckPagarCartao').textContent = `Pagar ${fmtValor(valor)}`;
+  $('ckConteudo').hidden = false; $('ckSucesso').hidden = true;
+  $('ckPixInicio').hidden = false; $('ckPixQr').hidden = true; $('ckDocPixBox').hidden = true;
+  $('ckFoneBox').hidden = Boolean(usuario?.telefone_verificado_em);
+  $('ckFechar').textContent = 'Fechar';
+  msg('msgCheckout', '', '');
+  trocarForma('pix');
+  $('dlgCheckout').showModal();
+}
+function trocarForma(f) {
+  ck.forma = f;
+  $('ckAbas').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.forma === f));
+  $('ckPix').hidden = f !== 'pix'; $('ckCartao').hidden = f !== 'cartao';
+  msg('msgCheckout', '', '');
+  if (f === 'cartao') setTimeout(() => $('ckNumero').focus(), 50);
+}
+$('ckAbas').onclick = (e) => { const b = e.target.closest('[data-forma]'); if (b && !ck.ocupado) trocarForma(b.dataset.forma); };
+
+async function pedirPagamento(corpo) {
+  const r = await fetch('/api/assinatura', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ periodo: ck.periodo, ...corpo }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(j.erro || 'Não deu pra processar o pagamento. Tente de novo.'), j);
+  return j;
+}
+
+$('ckGerarPix').onclick = async () => {
+  const b = $('ckGerarPix'), doc = so($('ckDocPix').value);
+  if (!$('ckDocPixBox').hidden && doc.length !== 11 && doc.length !== 14) { msg('msgCheckout', 'Digite o CPF (11 números) ou o CNPJ (14).'); return $('ckDocPix').focus(); }
+  b.disabled = true; b.textContent = 'Gerando o Pix...'; ck.ocupado = true; msg('msgCheckout', '', '');
+  try {
+    const j = await pedirPagamento({ forma: 'pix', documento: doc || undefined });
+    if (j.pago) return mostrarSucesso();
+    mostrarPix(j.pix);
+  } catch (e) {
+    if (e.pedirDocumento) {
+      const primeira = $('ckDocPixBox').hidden;
+      $('ckDocPixBox').hidden = false; setTimeout(() => $('ckDocPix').focus(), 50);
+      if (!primeira) msg('msgCheckout', e.message);
+    } else msg('msgCheckout', e.message === 'Failed to fetch' ? 'Sem conexão. Tente de novo.' : e.message);
+  } finally { b.disabled = false; b.textContent = 'Gerar Pix'; ck.ocupado = false; }
+};
+function mostrarPix(pix) {
+  ck.pagamento = pix.pagamento;
+  $('ckQrImg').src = 'data:image/png;base64,' + pix.imagem;
+  $('ckCodigo').value = pix.codigo;
+  if (pix.valor) $('ckValor').textContent = fmtValor(pix.valor);
+  $('ckExpira').textContent = pix.expira ? `Válido até ${new Date(pix.expira.replace(' ', 'T')).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}` : '';
+  $('ckPixInicio').hidden = true; $('ckPixQr').hidden = false;
+  guardarEspera();
+  iniciarConferencia();
+}
+$('ckCopiar').onclick = async () => {
+  const t = $('ckCodigo').value;
+  try { await navigator.clipboard.writeText(t); } catch { $('ckCodigo').select(); document.execCommand('copy'); }
+  $('ckCopiar').textContent = 'Copiado!'; setTimeout(() => ($('ckCopiar').textContent = 'Copiar'), 2000);
+};
+
+function iniciarConferencia() {
+  pararConferencia();
+  let vezes = 0;
+  ck.timer = setInterval(async () => {
+    if (!ck.pagamento || ++vezes > 180) return pararConferencia(); // até 15 minutos com a tela aberta
+    try {
+      const r = await api('/api/assinatura/conferir', { method: 'POST', body: { pagamento: ck.pagamento } });
+      if (r.pago) mostrarSucesso();
+    } catch {}
+  }, 5000);
+}
+function pararConferencia() { clearInterval(ck.timer); ck.timer = null; }
+$('dlgCheckout').addEventListener('close', pararConferencia);
+
+async function mostrarSucesso(texto) {
+  pararConferencia(); ck.pagamento = null;
+  try { localStorage.removeItem(ESPERA); } catch {}
+  $('ckConteudo').hidden = true; $('ckSucesso').hidden = false;
+  $('ckSucessoTexto').textContent = texto || 'Pagamento confirmado. Aproveite os lembretes ilimitados.';
+  $('ckFechar').textContent = 'Começar a usar';
+  try { usuario = await api('/api/me'); await carregarAssinatura(); desenharPlano(); await desenharTela(); } catch {}
+}
+
+// ---- cartão ----
+function bandeira(n) {
+  if (/^4/.test(n)) return 'VISA';
+  if (/^(5[1-5]|2[2-7])/.test(n)) return 'MASTER';
+  if (/^3[47]/.test(n)) return 'AMEX';
+  if (/^(4011|4312|4389|4514|4576|5041|5066|5067|509|6277|6362|6363|650|6516|6550)/.test(n)) return 'ELO';
+  if (/^(606282|3841)/.test(n)) return 'HIPER';
+  return '';
+}
+$('ckNumero').addEventListener('input', (e) => {
+  const d = so(e.target.value).slice(0, 19);
+  e.target.value = d.replace(/(\d{4})(?=\d)/g, '$1 ');
+  $('ckBandeira').textContent = bandeira(d);
+});
+$('ckValidade').addEventListener('input', (e) => {
+  let d = so(e.target.value).slice(0, 4);
+  if (d.length === 1 && d > '1') d = '0' + d;
+  e.target.value = d.length > 2 ? d.slice(0, 2) + '/' + d.slice(2) : d;
+});
+$('ckCvv').addEventListener('input', (e) => { e.target.value = so(e.target.value).slice(0, 4); });
+$('ckDoc').addEventListener('input', (e) => { e.target.value = mascaraDoc(so(e.target.value)); });
+$('ckDocPix').addEventListener('input', (e) => { e.target.value = mascaraDoc(so(e.target.value)); });
+$('ckDocPix').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('ckGerarPix').click(); } });
+$('ckCep').addEventListener('input', (e) => { const d = so(e.target.value).slice(0, 8); e.target.value = d.length > 5 ? d.slice(0, 5) + '-' + d.slice(5) : d; });
+$('ckFone').addEventListener('input', (e) => {
+  const d = so(e.target.value).slice(0, 11);
+  e.target.value = d.length > 6 ? `(${d.slice(0, 2)}) ${d.slice(2, d.length - 4)}-${d.slice(-4)}` : d.length > 2 ? `(${d.slice(0, 2)}) ${d.slice(2)}` : d;
+});
+const CAMPOS_CARTAO = { numero: 'ckNumero', nome: 'ckNome', validade: 'ckValidade', cvv: 'ckCvv', documento: 'ckDoc', cep: 'ckCep', numeroCasa: 'ckNumCasa', telefone: 'ckFone' };
+function luhnOk(n) { let s = 0; for (let i = 0; i < n.length; i++) { let d = +n[n.length - 1 - i]; if (i % 2) { d *= 2; if (d > 9) d -= 9; } s += d; } return s % 10 === 0; }
+function erroCampo(campo, texto) {
+  msg('msgCheckout', texto);
+  if (campo === 'telefone') $('ckFoneBox').hidden = false;
+  const el = $(CAMPOS_CARTAO[campo]); if (el) el.focus();
+  return false;
+}
+function cartaoConfere() {
+  const n = so($('ckNumero').value);
+  if (n.length < 13 || !luhnOk(n)) return erroCampo('numero', 'Número do cartão inválido. Confira os dígitos.');
+  if ($('ckNome').value.trim().length < 3) return erroCampo('nome', 'Digite o nome como está impresso no cartão.');
+  const [mm, aa] = $('ckValidade').value.split('/');
+  if (!(+mm >= 1 && +mm <= 12) || !aa || aa.length !== 2) return erroCampo('validade', 'Validade inválida. Use mês/ano, tipo 08/29.');
+  if (new Date(2000 + +aa, +mm, 1) <= new Date()) return erroCampo('validade', 'Esse cartão está vencido.');
+  if (!/^\d{3,4}$/.test($('ckCvv').value)) return erroCampo('cvv', 'CVV inválido: são os 3 ou 4 números atrás do cartão.');
+  const doc = so($('ckDoc').value); if (doc.length !== 11 && doc.length !== 14) return erroCampo('documento', 'Digite o CPF (11 números) ou o CNPJ (14) do titular.');
+  if (so($('ckCep').value).length !== 8) return erroCampo('cep', 'CEP inválido.');
+  if (!$('ckNumCasa').value.trim()) return erroCampo('numeroCasa', 'Digite o número do endereço (ou "S/N").');
+  if (!$('ckFoneBox').hidden) { const f = so($('ckFone').value); if (f.length < 10) return erroCampo('telefone', 'Digite um celular com DDD.'); }
+  return true;
+}
+$('formCheckout').addEventListener('submit', async (e) => {
+  if (e.submitter?.id !== 'ckPagarCartao') return; // o "Fechar" fecha normal
+  e.preventDefault();
+  if (ck.ocupado || !cartaoConfere()) return;
+  const b = $('ckPagarCartao'), antes = b.textContent;
+  b.disabled = true; b.textContent = 'Processando...'; ck.ocupado = true; msg('msgCheckout', '', '');
+  try {
+    const j = await pedirPagamento({
+      forma: 'cartao',
+      cartao: { numero: so($('ckNumero').value), nome: $('ckNome').value.trim(), validade: $('ckValidade').value, cvv: $('ckCvv').value },
+      titular: { documento: so($('ckDoc').value), cep: so($('ckCep').value), numero: $('ckNumCasa').value.trim(), telefone: so($('ckFone').value) || undefined },
+    });
+    $('ckCvv').value = ''; $('ckNumero').value = ''; $('ckBandeira').textContent = '';
+    if (j.pago) return mostrarSucesso();
+    // cartão aceito, mas o Asaas ainda está analisando: confere sozinho
+    msg('msgCheckout', 'Cartão aceito! O pagamento está em análise e o Premium liga assim que for aprovado, em geral em poucos minutos.', 'ok');
+    if (j.pagamento) { ck.pagamento = j.pagamento; guardarEspera(); iniciarConferencia(); }
+  } catch (err) {
+    $('ckCvv').value = '';
+    if (err.campo) erroCampo(err.campo, err.message);
+    else msg('msgCheckout', err.message === 'Failed to fetch' ? 'Sem conexão. Tente de novo.' : err.message);
+  } finally { b.disabled = false; b.textContent = antes; ck.ocupado = false; }
+});
+
 // Quando a pessoa volta da fatura, confere se o pagamento já caiu
 const ESPERA = 'lembraai:esperando-pagamento';
 function guardarEspera() { try { localStorage.setItem(ESPERA, String(Date.now())); } catch {} }
@@ -919,12 +1155,12 @@ async function carregarAssinatura() {
 function htmlAssinatura() {
   if (!assinatura?.ativa) return '';
   const per = assinatura.periodo === 'mensal' ? 'mensal' : 'anual';
-  const fat = assinatura.fatura?.url ? `<a href="${esc(assinatura.fatura.url)}" data-fatura>Pagar fatura em aberto</a>` : '';
+  const fat = assinatura.fatura ? `<button type="button" data-checkout>Pagar fatura em aberto</button>` : '';
   const txt = assinatura.status === 'ativa' ? `Assinatura ${per} · renova sozinha` : `Assinatura ${per} · aguardando pagamento`;
   return `<div class="assinatura-menu"><span>${txt}</span>${fat}<button type="button" class="cancelar" id="btnCancelarAss">Cancelar assinatura</button></div>`;
 }
 document.addEventListener('click', (e) => {
-  if (e.target.closest('[data-fatura]')) guardarEspera();
+  if (e.target.closest('[data-checkout]')) { $('menuConta').hidden = true; abrirCheckout(assinatura?.periodo || periodo); }
   if (e.target.closest('#btnCancelarAss')) {
     $('menuConta').hidden = true; msg('msgCancelarAss', '', '');
     $('cancelarTexto').textContent = usuario.premium && usuario.premium_ate
@@ -958,8 +1194,8 @@ function desenharPlano() {
     const max = planos?.limite_gratis?.lembretes ?? 3;
     const usados = Math.min(lembretes.length, max);
     $('planoMenu').innerHTML = `<b>Plano Grátis</b><button type="button" class="btn-premium" data-premium="1" style="padding:5px 10px;font-size:12px">${icone('coroa')} Premium</button>${htmlAssinatura()}`;
-    const fatura = assinatura?.ativa && assinatura.fatura?.url
-      ? `<div class="faixa-fatura">${icone('coroa')} <span>Sua assinatura Premium está esperando o pagamento.</span><a href="${esc(assinatura.fatura.url)}" data-fatura>Pagar agora</a></div>` : '';
+    const fatura = assinatura?.ativa && assinatura.fatura
+      ? `<div class="faixa-fatura">${icone('coroa')} <span>Sua assinatura Premium está esperando o pagamento.</span><button type="button" data-checkout>Pagar agora</button></div>` : '';
     $('faixaPlano').innerHTML = fatura + `<div class="faixa-plano">
       <span>Plano Grátis: <b>${usados} de ${max}</b> lembretes</span>
       <div class="barra"><span style="width:${(usados / max) * 100}%"></span></div>

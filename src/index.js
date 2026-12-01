@@ -14,7 +14,7 @@ import * as whatsapp from './whatsapp.js';
 import { sugerirMensagens, iaConfigurada, TONS } from './ia.js';
 import { LIMITE_GRATIS, PRECOS, LINK_PAGAMENTO, situacaoDasContas, ehPremium as ehPremiumAgora } from './planos.js';
 import { rotasDeAcesso } from './acesso.js';
-import { asaasLigado, ambienteAsaas, assinar, cancelarAssinatura, situacaoAssinatura, rotasWebhookAsaas } from './asaas.js';
+import { asaasLigado, ambienteAsaas, assinar, cancelarAssinatura, conferirPagamento, situacaoAssinatura, rotasWebhookAsaas } from './asaas.js';
 import { tratarMensagem, tratarVoto, tratarEscolha } from './respostas.js';
 import {
   TIPOS, montarTexto, enviarAviso, ENQUETE_LIGADA, OPCOES, partesDoAviso, textoDoModelo, regenerar, gerarTodos, iniciarAgendador, dispararPendentes, destravar,
@@ -444,19 +444,31 @@ app.get('/api/assinatura', async (req, res) => {
   try { res.json(await situacaoAssinatura(req.usuario.id)); } catch (e) { erroPadrao(res, e); }
 });
 
-const pedidosDeAssinatura = new Map(); // contaId -> último pedido (evita clique duplo criar duas assinaturas)
+const pedidosDeAssinatura = new Map(); // contaId -> último pedido (evita clique duplo cobrar duas vezes)
 app.post('/api/assinatura', async (req, res) => {
+  const id = req.usuario.id;
   try {
-    const id = req.usuario.id;
-    if ((pedidosDeAssinatura.get(id) || 0) > Date.now() - 8000) return res.status(429).json({ erro: 'Só um instante, já estamos gerando sua fatura.' });
+    if ((pedidosDeAssinatura.get(id) || 0) > Date.now() - 5000) return res.status(429).json({ erro: 'Só um instante, já estamos processando.' });
     pedidosDeAssinatura.set(id, Date.now());
-    const r = await assinar(id, { periodo: req.body?.periodo, documento: req.body?.documento });
+    const b = req.body || {};
+    // Os dados do cartão passam direto pro Asaas: não são gravados nem logados
+    const r = await assinar(id, { periodo: b.periodo, forma: b.forma, documento: b.documento, cartao: b.cartao, titular: b.titular, ip: req.ip });
+    pedidosDeAssinatura.delete(id);
+    if (r.pago) esquecerUsuario(id);
     res.json(r);
   } catch (e) {
-    pedidosDeAssinatura.delete(req.usuario.id);
-    if (e.pedirDocumento) return res.status(400).json({ erro: e.message, pedirDocumento: true });
+    pedidosDeAssinatura.delete(id);
+    if (e.pedirDocumento || e.campo) return res.status(400).json({ erro: e.message, pedirDocumento: Boolean(e.pedirDocumento), campo: e.campo || null });
     erroPadrao(res, e, e.status || 500);
   }
+});
+
+app.post('/api/assinatura/conferir', async (req, res) => {
+  try {
+    const r = await conferirPagamento(req.usuario.id, req.body?.pagamento);
+    if (r.pago) esquecerUsuario(req.usuario.id);
+    res.json(r);
+  } catch (e) { erroPadrao(res, e, e.status || 500); }
 });
 
 app.post('/api/assinatura/cancelar', async (req, res) => {
