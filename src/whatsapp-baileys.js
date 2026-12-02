@@ -6,6 +6,7 @@ import makeWASocket, {
   BufferJSON,
   DisconnectReason,
   fetchLatestBaileysVersion,
+  fetchLatestWaWebVersion,
   initAuthCreds,
   makeCacheableSignalKeyStore,
   proto,
@@ -131,12 +132,27 @@ async function numeroDoRemetente(sock, chave) {
 }
 export const online = () => sistema.status === 'conectado';
 
+// Versão do WhatsApp Web que o servidor diz ser. Se ficar velha, o WhatsApp recusa a conexão
+// com o código 405. Lê a versão atual direto do web.whatsapp.com (a publicada pelo Baileys
+// fica pra trás) e renova a cada 6 horas ou quando aparece um 405.
+let versaoWA, versaoEm = 0;
+async function versao() {
+  if (versaoWA && Date.now() - versaoEm < 6 * 3600_000) return versaoWA;
+  const web = await fetchLatestWaWebVersion({ signal: AbortSignal.timeout(10_000) }).catch(() => null);
+  const v = web?.isLatest ? web.version : (await fetchLatestBaileysVersion().catch(() => ({}))).version;
+  if (v) {
+    if (String(v) !== String(versaoWA)) console.log(`Versão do WhatsApp Web: ${v.join('.')}${web?.isLatest ? '' : ' (reserva do Baileys)'}`);
+    versaoWA = v; versaoEm = Date.now();
+  }
+  return versaoWA;
+}
+
 export async function conectar() {
   if (['iniciando', 'aguardando_qr', 'conectado'].includes(sistema.status)) return;
   Object.assign(sistema, { status: 'iniciando', qr: null, aviso: null, encerrado: false });
 
   const { state, saveCreds } = await carregarSessao();
-  const { version } = await fetchLatestBaileysVersion().catch(() => ({}));
+  const version = await versao();
   let teveQr = false;
 
   const sock = makeWASocket({
@@ -189,6 +205,7 @@ export async function conectar() {
       Object.assign(sistema, { status: 'desconectado', qr: null });
       if (sistema.encerrado) return;
       const codigo = lastDisconnect?.error?.output?.statusCode;
+      if (codigo === 405) versaoEm = 0; // versão recusada: busca de novo na próxima tentativa
 
       if (codigo === DisconnectReason.loggedOut) {
         sistema.aviso = 'O número foi desconectado pelo celular. Gere um QR code novo.';
